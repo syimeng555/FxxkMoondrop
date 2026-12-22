@@ -37,6 +37,10 @@ class HeadsetDetectService : Service() {
 
         private const val TAG = "MoondropHeadset"
         private const val POLL_MS = 5000L
+        // ColorOS 上蓝牙连接广播常被系统拦截（issue #47：日志中 BR 记录为 0），
+        // 弹窗只能靠轮询发现连接。GAIA 未连接（即等待耳机连接）时缩短轮询到 1 秒，
+        // 让开盖弹窗尽量跟上系统自动连接；GAIA 已连接后恢复 5 秒，避免无谓耗电。
+        private const val POLL_FAST_MS = 1000L
         const val ACTION_MANUAL_CONTROL = "com.fxxkmoondrop.secret.MANUAL_CONTROL"
         const val ACTION_CONNECTION = "com.fxxkmoondrop.secret.HEADSET_CONNECTED"
 
@@ -351,7 +355,8 @@ class HeadsetDetectService : Service() {
                     gaia.fetchBatteryLevels()
                 }
             }
-            handler.postDelayed(this, POLL_MS)
+            val interval = if (gaia.isConnected()) POLL_MS else POLL_FAST_MS
+            handler.postDelayed(this, interval)
         }
     }
 
